@@ -16,11 +16,9 @@ Plug 'rebelot/kanagawa.nvim'
 " catppuccin
 Plug 'catppuccin/nvim', { 'as': 'catppuccin' }
 
-" neo-tree
-Plug 'nvim-lua/plenary.nvim'
+" Snacks 파일 트리
+Plug 'folke/snacks.nvim'
 Plug 'nvim-tree/nvim-web-devicons'
-Plug 'MunifTanjim/nui.nvim'
-Plug 'nvim-neo-tree/neo-tree.nvim'
 
 " 자동완성
 Plug 'hrsh7th/nvim-cmp'
@@ -217,35 +215,56 @@ if minuet_ok then
     end, { desc = 'Mellum: 서버 연결 시 제안 요청' })
 end
 
--- neo tree 설정
-require('neo-tree').setup({
-	window = {
-		mappings = {
-			["P"] = {
-				"toggle_preview",
-				config = {
-					use_float = true,
-					title = "Preview",
+-- Snacks 파일 트리
+local snacks = require('snacks')
+local explorer_tabs = setmetatable({}, { __mode = 'k' })
+snacks.setup({
+	explorer = { enabled = true },
+	picker = {
+		enabled = true,
+		ui_select = false,
+		sources = {
+			explorer = {
+				-- h는 숨김 파일, i는 Git에서 무시한 파일을 보여 준다는 표시다.
+				hidden = true,
+				ignored = true,
+				-- 트리를 연 탭을 기록하고, 닫을 때 그 탭에 마지막 폴더를 저장한다.
+				on_show = function(explorer)
+					explorer_tabs[explorer] = vim.api.nvim_get_current_tabpage()
+				end,
+				on_close = function(explorer)
+					local tab = explorer_tabs[explorer]
+					if tab and vim.api.nvim_tabpage_is_valid(tab) then
+						vim.t[tab].snacks_explorer_cwd = explorer:cwd()
+					end
+				end,
+				-- 파일 목록이나 검색창에 있을 때도 Ctrl-t로 트리를 닫는다.
+				win = {
+					list = { keys = { ['<C-t>'] = 'close' } },
+					input = { keys = { ['<C-t>'] = { 'close', mode = { 'n', 'i' } } } },
 				},
 			},
 		},
 	},
-	filesystem = {
-		filtered_items = {
-			visible = true, -- 숨겨진 파일을 표시할지 여부
-			hide_dotfiles = true,
-			hide_gitignored = true,
-			hide_by_name = {
-				'.DS_Store',
-				'node_modules',
-				'__pycache__',
-				'.git',
-			},
-		},
-	},
 })
-vim.keymap.set('n', '<C-t>', '<Cmd>Neotree toggle<CR>')
-vim.keymap.set('n', '<leader>t', '<Cmd>Neotree focus<CR>')
+local function show_explorer(focus_only)
+	local explorer = snacks.picker.get({ source = 'explorer' })[1]
+	if not explorer then
+		-- 이 탭에서 마지막으로 본 폴더가 있으면 그 위치에서 다시 연다.
+		local cwd = vim.t.snacks_explorer_cwd
+		snacks.explorer({ cwd = cwd and vim.fn.isdirectory(cwd) == 1 and cwd or nil })
+	elseif focus_only then
+		explorer:focus('list')
+	else
+		explorer:close()
+	end
+end
+vim.keymap.set('n', '<C-t>', function()
+	show_explorer(false)
+end, { desc = '파일 트리 열기/닫기' })
+vim.keymap.set('n', '<leader>t', function()
+	show_explorer(true)
+end, { desc = '파일 트리로 이동' })
 vim.keymap.set('n', '<leader>e', '<C-w>p') -- 현재 창에서 이전 창으로 이동
 
 vim.lsp.enable({
