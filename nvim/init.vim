@@ -267,6 +267,10 @@ vim.keymap.set('n', '<leader>t', function()
 end, { desc = '파일 트리로 이동' })
 vim.keymap.set('n', '<leader>e', '<C-w>p') -- 현재 창에서 이전 창으로 이동
 
+vim.keymap.set('n', 'T', function()
+	snacks.terminal()
+end, { desc = '터미널 열기/닫기' })
+
 vim.lsp.enable({
 	'lua_ls', -- lua language server
 	'gopls', -- go language server
