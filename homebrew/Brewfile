@@ -1,6 +1,7 @@
 brew "bat"
 brew "bun"
 brew "fastfetch"
+brew "fd"
 brew "fzf"
 brew "go"
 brew "gopls"
